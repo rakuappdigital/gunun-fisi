@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Günün Fişi</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #1a1a1a;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Share Tech Mono', 'Courier New', monospace;
+    padding: 20px;
+  }
+
+  h1 {
+    color: #f0f0f0;
+    font-size: 1.4rem;
+    margin-bottom: 6px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .subtitle {
+    color: #888;
+    font-size: 0.75rem;
+    margin-bottom: 30px;
+    letter-spacing: 1px;
+  }
+
+  .form-area {
+    width: 100%;
+    max-width: 420px;
+    margin-bottom: 24px;
+  }
+
+  .input-group {
+    margin-bottom: 12px;
+    position: relative;
+  }
+
+  .input-group label {
+    display: block;
+    color: #aaa;
+    font-size: 0.7rem;
+    margin-bottom: 4px;
+    letter-spacing: 1px;
+  }
+
+  .input-group input {
+    width: 100%;
+    background: #2a2a2a;
+    border: 1px solid #333;
+    border-radius: 4px;
+    color: #f0f0f0;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.85rem;
+    padding: 10px 12px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .input-group input:focus {
+    border-color: #666;
+  }
+
+  .input-group input::placeholder {
+    color: #555;
+  }
+
+  .btn-generate {
+    width: 100%;
+    max-width: 420px;
+    background: #f0f0f0;
+    color: #111;
+    border: none;
+    border-radius: 4px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.9rem;
+    font-weight: bold;
+    letter-spacing: 2px;
+    padding: 13px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: background 0.2s;
+    margin-bottom: 30px;
+  }
+
+  .btn-generate:hover { background: #ddd; }
+
+  /* RECEIPT */
+  #receipt-wrapper {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  #receipt {
+    background: #f5f0e8;
+    width: 320px;
+    padding: 0;
+    position: relative;
+    filter: drop-shadow(0 8px 32px rgba(0,0,0,0.6));
+  }
+
+  /* Torn top edge */
+  .tear-top, .tear-bottom {
+    width: 100%;
+    height: 16px;
+    background: #1a1a1a;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .tear-top::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: -10px;
+    right: -10px;
+    height: 20px;
+    background: #f5f0e8;
+    border-radius: 50% 50% 0 0 / 0 0 100% 100%;
+    /* zigzag via repeating radial */
+  }
+
+  .receipt-body {
+    background: #f5f0e8;
+    padding: 20px 24px 16px;
+    font-family: 'Share Tech Mono', 'Courier New', monospace;
+    color: #111;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .receipt-header {
+    text-align: center;
+    margin-bottom: 16px;
+  }
+
+  .receipt-header .store-name {
+    font-size: 18px;
+    font-weight: bold;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+  }
+
+  .receipt-header .store-sub {
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: #444;
+    margin-top: 2px;
+  }
+
+  .receipt-header .store-addr {
+    font-size: 9px;
+    color: #555;
+    margin-top: 6px;
+  }
+
+  .divider {
+    border: none;
+    border-top: 1px dashed #999;
+    margin: 10px 0;
+  }
+
+  .divider-solid {
+    border: none;
+    border-top: 1px solid #777;
+    margin: 10px 0;
+  }
+
+  .meta-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9px;
+    color: #555;
+    margin-bottom: 2px;
+  }
+
+  .section-title {
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #555;
+    text-align: center;
+    margin: 8px 0 4px;
+  }
+
+  .item-row {
+    margin-bottom: 10px;
+  }
+
+  .item-name {
+    font-size: 11px;
+    font-weight: bold;
+    word-break: break-word;
+    line-height: 1.4;
+  }
+
+  .item-detail {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 2px;
+  }
+
+  .item-desc {
+    font-size: 9px;
+    color: #555;
+    flex: 1;
+  }
+
+  .item-price {
+    font-size: 11px;
+    font-weight: bold;
+    white-space: nowrap;
+    margin-left: 8px;
+    text-align: right;
+  }
+
+  .totals-area {
+    margin-top: 8px;
+  }
+
+  .total-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    margin-bottom: 3px;
+  }
+
+  .total-row.grand {
+    font-size: 13px;
+    font-weight: bold;
+    border-top: 2px solid #111;
+    padding-top: 6px;
+    margin-top: 4px;
+  }
+
+  .verdict-box {
+    background: #111;
+    color: #f5f0e8;
+    text-align: center;
+    padding: 10px;
+    margin: 14px 0 8px;
+    font-size: 10px;
+    letter-spacing: 1px;
+    line-height: 1.7;
+  }
+
+  .barcode {
+    text-align: center;
+    margin: 10px 0 6px;
+    letter-spacing: -1px;
+    font-size: 36px;
+    line-height: 1;
+    color: #111;
+  }
+
+  .barcode-num {
+    font-size: 8px;
+    text-align: center;
+    letter-spacing: 4px;
+    color: #555;
+  }
+
+  .receipt-footer {
+    text-align: center;
+    font-size: 9px;
+    color: #777;
+    margin-top: 10px;
+    line-height: 1.8;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+    width: 320px;
+  }
+
+  .btn-download, .btn-reset {
+    flex: 1;
+    border: none;
+    border-radius: 4px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.8rem;
+    letter-spacing: 1px;
+    padding: 11px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: opacity 0.2s;
+  }
+
+  .btn-download { background: #f0f0f0; color: #111; font-weight: bold; }
+  .btn-download:hover { opacity: 0.85; }
+  .btn-reset { background: #2a2a2a; color: #aaa; border: 1px solid #444; }
+  .btn-reset:hover { opacity: 0.8; }
+
+  /* zigzag bottom of receipt */
+  .zigzag {
+    width: 100%;
+    height: 12px;
+    background: #1a1a1a;
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='12'%3E%3Cpath d='M0 12 L10 0 L20 12' fill='%23f5f0e8'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='12'%3E%3Cpath d='M0 12 L10 0 L20 12' fill='%23f5f0e8'/%3E%3C/svg%3E");
+    -webkit-mask-repeat: repeat-x;
+    mask-repeat: repeat-x;
+    -webkit-mask-size: 20px 12px;
+    mask-size: 20px 12px;
+  }
+</style>
+</head>
+<body>
+
+<h1>🧾 Günün Fişi</h1>
+<p class="subtitle">bugün ödediğin bedelller</p>
+
+<div class="form-area">
+  <div class="input-group">
+    <label>KALEM 1</label>
+    <input type="text" id="i1" placeholder="3 saat tavana bakmak" maxlength="60">
+  </div>
+  <div class="input-group">
+    <label>KALEM 2</label>
+    <input type="text" id="i2" placeholder="eski sevgilinin story'sine bakmak" maxlength="60">
+  </div>
+  <div class="input-group">
+    <label>KALEM 3</label>
+    <input type="text" id="i3" placeholder="suyu fazla kaçmış çay içmek" maxlength="60">
+  </div>
+  <div class="input-group">
+    <label>KALEM 4 (opsiyonel)</label>
+    <input type="text" id="i4" placeholder="yatmadan önce dün gecenin pişmanlığı" maxlength="60">
+  </div>
+</div>
+
+<button class="btn-generate" onclick="generateReceipt()">FİŞİ KES ✂</button>
+
+<div id="receipt-wrapper">
+  <div id="receipt">
+    <div class="zigzag" style="transform:rotate(180deg); background:#1a1a1a; margin-bottom:0"></div>
+    <div class="receipt-body">
+      <div class="receipt-header">
+        <div class="store-name">GÜNÜN FİŞİ</div>
+        <div class="store-sub">Duygusal Harcamalar A.Ş.</div>
+        <div class="store-addr">Yaşam Mah. Pişmanlık Sok. No:1<br>Ruh Sağlığı / TÜRKİYE</div>
+      </div>
+
+      <hr class="divider-solid">
+
+      <div class="meta-row"><span id="r-date"></span><span id="r-time"></span></div>
+      <div class="meta-row"><span>KASİYER: HAYAT KENDİSİ</span><span>FİŞ #<span id="r-no"></span></span></div>
+
+      <hr class="divider">
+
+      <div class="section-title">— harcamalar —</div>
+
+      <div id="items-area"></div>
+
+      <hr class="divider-solid">
+
+      <div class="totals-area">
+        <div class="total-row"><span>ARA TOPLAM</span><span id="t-sub"></span></div>
+        <div class="total-row"><span>MANTIK VERGİSİ (%0)</span><span>—</span></div>
+        <div class="total-row"><span>PİŞMANLIK İNDİRİMİ</span><span id="t-disc"></span></div>
+        <div class="total-row grand"><span>TOPLAM</span><span id="t-total"></span></div>
+      </div>
+
+      <div class="verdict-box" id="verdict-box"></div>
+
+      <div class="barcode" id="barcode">▮▯▮▮▯▮▯▮▮▯▮▯▮▮▯▮▯▮▮▯</div>
+      <div class="barcode-num" id="barcode-num"></div>
+
+      <hr class="divider">
+
+      <div class="receipt-footer">
+        Bu fişi saklayınız. İade kabul edilmez.<br>
+        Anılar geri alınamaz. Beyin hücreleri garantisiz.<br>
+        ★ Bizi hikayelerinde etiketlemeyi unutma ★<br>
+        <br>
+        gününfişi.app
+      </div>
+    </div>
+    <div class="zigzag" style="background:#1a1a1a;"></div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn-download" onclick="downloadPNG()">⬇ PNG İNDİR</button>
+    <button class="btn-reset" onclick="resetForm()">↩ YENİDEN</button>
+  </div>
+</div>
+
+<script>
+const costs = [
+  { unit: 'beyin hücresi', emoji: '🧠', range: [47, 999] },
+  { unit: 'sabır puanı', emoji: '😤', range: [12, 340] },
+  { unit: 'kalori (endişe)', emoji: '😰', range: [80, 450] },
+  { unit: 'dk hayattan', emoji: '⏳', range: [15, 180] },
+  { unit: 'öz saygı birimi', emoji: '💀', range: [5, 99] },
+  { unit: 'umut kırığı', emoji: '💔', range: [1, 33] },
+  { unit: 'gülüş hakkı', emoji: '😭', range: [3, 28] },
+  { unit: 'serotonin ml', emoji: '😶', range: [10, 77] },
+];
+
+const verdicts = [
+  'Bugünü de atlattın. Bravo mı desek, üzülsek mi bilemedik.',
+  'Muhasebe hata görmüyor. Ama hayat bu zaten.',
+  'Toplam negatif değil. Şimdilik.',
+  'Bu harcamalar sigorta kapsamı dışındadır.',
+  'Yarın daha iyi olmayabilir ama bu fiş sona erdi.',
+  'Bir gün bunlara gülersin. Muhtemelen.',
+  'Günün sonunda hayatta kaldın. Bu da bir şey.',
+];
+
+function rnd(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function generateReceipt() {
+  const inputs = [
+    document.getElementById('i1').value.trim(),
+    document.getElementById('i2').value.trim(),
+    document.getElementById('i3').value.trim(),
+    document.getElementById('i4').value.trim(),
+  ].filter(Boolean);
+
+  if (inputs.length < 1) {
+    alert('En az 1 kalem gir!');
+    return;
+  }
+
+  // Date/time
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('tr-TR', { day:'2-digit', month:'2-digit', year:'numeric' });
+  const timeStr = now.toLocaleTimeString('tr-TR', { hour:'2-digit', minute:'2-digit' });
+  document.getElementById('r-date').textContent = dateStr;
+  document.getElementById('r-time').textContent = timeStr;
+  document.getElementById('r-no').textContent = String(rnd(1000, 9999));
+
+  // Items
+  const costPool = shuffle(costs);
+  const area = document.getElementById('items-area');
+  area.innerHTML = '';
+
+  let totalVal = 0;
+  inputs.forEach((text, i) => {
+    const c = costPool[i % costPool.length];
+    const amount = rnd(c.range[0], c.range[1]);
+    totalVal += amount;
+
+    const div = document.createElement('div');
+    div.className = 'item-row';
+    div.innerHTML = `
+      <div class="item-name">${escHtml(text)}</div>
+      <div class="item-detail">
+        <span class="item-desc">${c.emoji} 1x ${c.unit}</span>
+        <span class="item-price">-${amount} ${c.unit.split(' ')[0].toUpperCase()}</span>
+      </div>`;
+    area.appendChild(div);
+  });
+
+  // Totals
+  const disc = rnd(3, 18);
+  document.getElementById('t-sub').textContent = `-${totalVal} birim`;
+  document.getElementById('t-disc').textContent = `+${disc} puan`;
+  document.getElementById('t-total').textContent = `-${totalVal - disc} birim`;
+
+  // Verdict
+  const v = verdicts[rnd(0, verdicts.length - 1)];
+  document.getElementById('verdict-box').textContent = v;
+
+  // Barcode number
+  document.getElementById('barcode-num').textContent =
+    Array.from({length:13}, () => rnd(0,9)).join('');
+
+  // Show
+  document.getElementById('receipt-wrapper').style.display = 'flex';
+  setTimeout(() => {
+    document.getElementById('receipt-wrapper').scrollIntoView({ behavior: 'smooth' });
+  }, 100);
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+async function downloadPNG() {
+  const el = document.getElementById('receipt');
+  const canvas = await html2canvas(el, {
+    scale: 3,
+    backgroundColor: null,
+    useCORS: true,
+  });
+  const link = document.createElement('a');
+  link.download = 'gunun-fisi.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
+
+function resetForm() {
+  ['i1','i2','i3','i4'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('receipt-wrapper').style.display = 'none';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// Enter key support
+document.querySelectorAll('input').forEach(inp => {
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') generateReceipt(); });
+});
+</script>
+</body>
+</html>
